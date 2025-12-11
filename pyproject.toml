@@ -1,0 +1,12 @@
+[project]
+name = "redub"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "flask>=3.1.2",
+    "gunicorn>=23.0.0",
+    "imageio-ffmpeg>=0.4.9",
+    "google-genai>=0.2.1",
+]

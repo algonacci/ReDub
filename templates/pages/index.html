@@ -1,0 +1,58 @@
+{% extends "layouts/master_layout.html" %}
+
+{% block content %}
+<h1>ReDub</h1>
+<form method="POST" enctype="multipart/form-data">
+    <input type="file" name="video" accept="video/*">
+    <button type="submit">Upload</button>
+</form>
+
+{% if original_text or translated_text %}
+<div style="margin-top: 20px;">
+    <div>
+        <h3>Original Transcript</h3>
+        <textarea name="original_text" rows="15" cols="80">{{ original_text }}</textarea>
+    </div>
+    <div>
+        <h3>Indonesian Translation</h3>
+        <textarea id="translated_text" name="translated_text" rows="15" cols="80">{{ translated_text }}</textarea>
+        <br>
+        <button type="button" onclick="generateAudio()">Generate Audio</button>
+        <div id="audio-container" style="margin-top: 10px;"></div>
+    </div>
+</div>
+
+<script>
+    async function generateAudio() {
+        const text = document.getElementById('translated_text').value;
+        const audioContainer = document.getElementById('audio-container');
+        audioContainer.innerHTML = 'Generating audio...';
+
+        try {
+            const response = await fetch('/api/tts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ text: text }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                audioContainer.innerHTML = `
+                <audio controls autoplay>
+                    <source src="${data.audio_url}" type="audio/mpeg">
+                    Your browser does not support the audio element.
+                </audio>
+            `;
+            } else {
+                audioContainer.innerHTML = 'Error: ' + (data.error || 'Failed to generate audio');
+            }
+        } catch (error) {
+            audioContainer.innerHTML = 'Error: ' + error.message;
+        }
+    }
+</script>
+{% endif %}
+{% endblock %}
