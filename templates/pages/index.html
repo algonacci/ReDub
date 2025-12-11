@@ -1,32 +1,130 @@
 {% extends "layouts/master_layout.html" %}
 
 {% block content %}
-<h1>ReDub</h1>
-<form method="POST" enctype="multipart/form-data">
-    <input type="file" name="video" accept="video/*">
-    <button type="submit">Upload</button>
-</form>
+<div class="max-w-4xl mx-auto">
+    <!-- Header -->
+    <div class="text-center mb-12">
+        <h1
+            class="text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500 mb-4 animate-fade-in">
+            ReDub</h1>
+        <p class="text-slate-400 text-lg">AI-Powered Video Transcription & Dubbing</p>
+    </div>
 
-{% if original_text or translated_text %}
-<div style="margin-top: 20px;">
-    <div>
-        <h3>Original Transcript</h3>
-        <textarea name="original_text" rows="15" cols="80">{{ original_text }}</textarea>
+    <!-- Upload Section -->
+    <div
+        class="bg-slate-800/50 backdrop-blur-sm rounded-xl p-8 border border-slate-700 shadow-xl mb-12 transition-all duration-300 hover:border-blue-500/50 hover:shadow-2xl hover:shadow-blue-500/10 group">
+        <form method="POST" enctype="multipart/form-data" class="flex flex-col items-center gap-6">
+            <div class="w-full relative">
+                <input type="file" name="video" accept="video/*" id="video-upload" class="hidden"
+                    onchange="updateFileName(this)">
+                <label for="video-upload"
+                    class="flex flex-col items-center justify-center w-full h-48 border-2 border-slate-600 border-dashed rounded-lg cursor-pointer bg-slate-800 hover:bg-slate-700 transition-all duration-300 group-hover:border-blue-500/50">
+                    <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                        <svg class="w-10 h-10 mb-3 text-slate-400 group-hover:text-blue-400 transition-colors"
+                            fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12">
+                            </path>
+                        </svg>
+                        <p class="mb-2 text-sm text-slate-400"><span class="font-semibold text-blue-400">Click to
+                                upload</span> or drag and drop</p>
+                        <p class="text-xs text-slate-500">MP4, MOV up to 10MB</p>
+                    </div>
+                </label>
+                <div id="file-name-display"
+                    class="hidden mt-2 text-center text-sm text-green-400 font-medium animate-pulse">
+                    Selected file: <span id="file-name-text"></span>
+                </div>
+            </div>
+
+            <button type="submit"
+                class="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-blue-500/25 transform hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                </svg>
+                Upload & Process
+            </button>
+        </form>
     </div>
-    <div>
-        <h3>Indonesian Translation</h3>
-        <textarea id="translated_text" name="translated_text" rows="15" cols="80">{{ translated_text }}</textarea>
-        <br>
-        <button type="button" onclick="generateAudio()">Generate Audio</button>
-        <div id="audio-container" style="margin-top: 10px;"></div>
+
+    {% if original_text or translated_text %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 animate-slide-up">
+        <!-- Original Transcript -->
+        <div class="bg-slate-800 rounded-xl p-6 border border-slate-700 shadow-lg flex flex-col h-full">
+            <h3 class="text-xl font-semibold text-slate-200 mb-4 flex items-center gap-2">
+                <span class="w-2 h-8 bg-purple-500 rounded-full"></span> Original Transcript
+            </h3>
+            <textarea name="original_text"
+                class="w-full bg-slate-900 border border-slate-700 text-slate-300 rounded-lg p-4 focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all flex-grow resize-y min-h-[400px]"
+                spellcheck="false">{{ original_text }}</textarea>
+        </div>
+
+        <!-- Translated Transcript -->
+        <div
+            class="bg-slate-800 rounded-xl p-6 border border-slate-700 shadow-lg flex flex-col h-full relative overflow-hidden group">
+            <div
+                class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity pointer-events-none">
+                <svg class="w-32 h-32 text-blue-500" fill="currentColor" viewBox="0 0 24 24">
+                    <path
+                        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+                </svg>
+            </div>
+
+            <h3 class="text-xl font-semibold text-slate-200 mb-4 flex items-center gap-2">
+                <span class="w-2 h-8 bg-blue-500 rounded-full"></span> Indonesian Translation
+            </h3>
+            <textarea id="translated_text" name="translated_text"
+                class="w-full bg-slate-900 border border-slate-700 text-slate-300 rounded-lg p-4 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all mb-4 flex-grow resize-y min-h-[340px]"
+                spellcheck="false">{{ translated_text }}</textarea>
+
+            <div class="mt-auto pt-4 border-t border-slate-700/50">
+                <div class="flex flex-col items-center gap-4">
+                    <button type="button" id="btn-generate" onclick="generateAudio()"
+                        class="w-full py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-emerald-500/25 transform hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-center gap-2 group-disabled:opacity-50 group-disabled:cursor-not-allowed">
+                        <span id="btn-icon">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 14.142m-12.728 0a9 9 0 010-14.142m2.828 9.9a5 5 0 010-7.072m2.828 4.95a2.5 2.5 0 000-3.536m0 0a2.5 2.5 0 000 3.536">
+                                </path>
+                            </svg>
+                        </span>
+                        <span id="btn-text">Generate Audio Dubbing</span>
+                    </button>
+                    <div id="audio-container"
+                        class="w-full min-h-[54px] flex items-center justify-center bg-slate-900/50 rounded-lg">
+                        <span class="text-xs text-slate-500 italic">Audio player will appear here</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
+    {% endif %}
 </div>
 
 <script>
+    function updateFileName(input) {
+        const fileText = document.getElementById('file-name-text');
+        const fileDisplay = document.getElementById('file-name-display');
+        if (input.files && input.files[0]) {
+            fileText.textContent = input.files[0].name;
+            fileDisplay.classList.remove('hidden');
+        }
+    }
+
     async function generateAudio() {
         const text = document.getElementById('translated_text').value;
         const audioContainer = document.getElementById('audio-container');
-        audioContainer.innerHTML = 'Generating audio...';
+        const btn = document.getElementById('btn-generate');
+        const btnText = document.getElementById('btn-text');
+        const btnIcon = document.getElementById('btn-icon');
+
+        // Loading State
+        btn.disabled = true;
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+        btnText.textContent = 'Generating Audio...';
+        btnIcon.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>';
+        audioContainer.innerHTML = '<span class="text-emerald-400 animate-pulse text-sm">Processing with energetic voice...</span>';
 
         try {
             const response = await fetch('/api/tts', {
@@ -41,18 +139,24 @@
 
             if (response.ok) {
                 audioContainer.innerHTML = `
-                <audio controls autoplay>
+                <audio controls autoplay class="w-full h-10 outline-none">
                     <source src="${data.audio_url}" type="audio/mpeg">
                     Your browser does not support the audio element.
                 </audio>
             `;
+                // Success animation or toast could go here
             } else {
-                audioContainer.innerHTML = 'Error: ' + (data.error || 'Failed to generate audio');
+                audioContainer.innerHTML = `<span class="text-red-400 text-sm">Error: ${data.error || 'Failed to generate audio'}</span>`;
             }
         } catch (error) {
-            audioContainer.innerHTML = 'Error: ' + error.message;
+            audioContainer.innerHTML = `<span class="text-red-400 text-sm">Error: ${error.message}</span>`;
+        } finally {
+            // Reset Button
+            btn.disabled = false;
+            btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            btnText.textContent = 'Generate Audio Dubbing';
+            btnIcon.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 14.142m-12.728 0a9 9 0 010-14.142m2.828 9.9a5 5 0 010-7.072m2.828 4.95a2.5 2.5 0 000-3.536m0 0a2.5 2.5 0 000 3.536"></path></svg>';
         }
     }
 </script>
-{% endif %}
 {% endblock %}
