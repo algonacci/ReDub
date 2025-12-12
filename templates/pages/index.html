@@ -13,13 +13,13 @@
     <!-- Upload Section -->
     <div
         class="bg-slate-800/50 backdrop-blur-sm rounded-xl p-8 border border-slate-700 shadow-xl mb-12 transition-all duration-300 hover:border-blue-500/50 hover:shadow-2xl hover:shadow-blue-500/10 group">
-        <form method="POST" enctype="multipart/form-data" class="flex flex-col items-center gap-6">
+        <form id="upload-form" method="POST" enctype="multipart/form-data" class="flex flex-col items-center gap-6">
             <div class="w-full relative">
                 <input type="file" name="video" accept="video/*" id="video-upload" class="hidden"
                     onchange="updateFileName(this)">
-                <label for="video-upload"
-                    class="flex flex-col items-center justify-center w-full h-48 border-2 border-slate-600 border-dashed rounded-lg cursor-pointer bg-slate-800 hover:bg-slate-700 transition-all duration-300 group-hover:border-blue-500/50">
-                    <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                <label for="video-upload" id="drop-zone"
+                    class="flex flex-col items-center justify-center w-full h-48 border-2 border-slate-600 border-dashed rounded-lg cursor-pointer bg-slate-800 hover:bg-slate-700 transition-all duration-300 group-hover:border-blue-500/50 relative overflow-hidden">
+                    <div id="upload-prompt" class="flex flex-col items-center justify-center pt-5 pb-6">
                         <svg class="w-10 h-10 mb-3 text-slate-400 group-hover:text-blue-400 transition-colors"
                             fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -30,6 +30,16 @@
                                 upload</span> or drag and drop</p>
                         <p class="text-xs text-slate-500">MP4, MOV up to 10MB</p>
                     </div>
+                    <div id="video-preview-container" class="hidden w-full h-full relative group">
+                        <video id="video-preview" class="w-full h-full object-cover rounded-lg bg-black" muted loop
+                            playsinline></video>
+                        <div
+                            class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
+                            <span
+                                class="text-white font-medium bg-black/50 px-4 py-2 rounded-full backdrop-blur-sm">Change
+                                Video</span>
+                        </div>
+                    </div>
                 </label>
                 <div id="file-name-display"
                     class="hidden mt-2 text-center text-sm text-green-400 font-medium animate-pulse">
@@ -37,13 +47,15 @@
                 </div>
             </div>
 
-            <button type="submit"
-                class="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-blue-500/25 transform hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
-                </svg>
-                Upload & Process
+            <button type="submit" id="btn-upload"
+                class="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-blue-500/25 transform hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 disabled:opacity-75 disabled:cursor-not-allowed disabled:transform-none">
+                <span id="btn-upload-icon">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                    </svg>
+                </span>
+                <span id="btn-upload-text">Upload & Process</span>
             </button>
         </form>
     </div>
@@ -106,9 +118,107 @@
     function updateFileName(input) {
         const fileText = document.getElementById('file-name-text');
         const fileDisplay = document.getElementById('file-name-display');
+        const uploadPrompt = document.getElementById('upload-prompt');
+        const previewContainer = document.getElementById('video-preview-container');
+        const videoPreview = document.getElementById('video-preview');
+
         if (input.files && input.files[0]) {
-            fileText.textContent = input.files[0].name;
+            const file = input.files[0];
+            fileText.textContent = file.name;
             fileDisplay.classList.remove('hidden');
+
+            if (file.type.startsWith('video/')) {
+                const fileURL = URL.createObjectURL(file);
+                videoPreview.src = fileURL;
+                uploadPrompt.classList.add('hidden');
+                previewContainer.classList.remove('hidden');
+
+                videoPreview.play().catch(e => console.log('Auto-play prevent:', e));
+
+                // Optional: Revoke object URL when new one is created or on some cleanup.
+                // Keeping it active for now to ensure playback works smooth.
+            }
+        } else {
+            // Reset UI if no file
+            fileDisplay.classList.add('hidden');
+            uploadPrompt.classList.remove('hidden');
+            previewContainer.classList.add('hidden');
+            videoPreview.pause();
+            videoPreview.src = '';
+        }
+    }
+
+    // Upload Form Loading State
+    const uploadForm = document.getElementById('upload-form');
+    if (uploadForm) {
+        uploadForm.addEventListener('submit', function (e) {
+            const btn = document.getElementById('btn-upload');
+            const btnText = document.getElementById('btn-upload-text');
+            const btnIcon = document.getElementById('btn-upload-icon');
+            const fileInput = document.getElementById('video-upload');
+
+            // Check if file is selected
+            if (!fileInput.files || !fileInput.files.length) {
+                e.preventDefault();
+                alert('Please select a file first.');
+                return;
+            }
+
+            btn.disabled = true;
+            btnText.textContent = 'Uploading & Processing...';
+            btnIcon.innerHTML = `<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>`;
+        });
+    }
+
+    // Drag and Drop Logic
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('video-upload');
+
+    if (dropZone && fileInput) {
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // Highlight drop zone when item is dragged over it
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight(e) {
+            dropZone.classList.add('border-blue-500', 'bg-slate-700/50', 'scale-[1.02]', 'shadow-blue-500/20', 'shadow-lg');
+            dropZone.classList.remove('border-slate-600', 'bg-slate-800');
+        }
+
+        function unhighlight(e) {
+            dropZone.classList.remove('border-blue-500', 'bg-slate-700/50', 'scale-[1.02]', 'shadow-blue-500/20', 'shadow-lg');
+            dropZone.classList.add('border-slate-600', 'bg-slate-800');
+        }
+
+        // Handle dropped files
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+
+            if (files.length) {
+                fileInput.files = files;
+                updateFileName(fileInput);
+            }
         }
     }
 
